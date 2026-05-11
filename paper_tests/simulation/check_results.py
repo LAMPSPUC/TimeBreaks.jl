@@ -21,10 +21,10 @@ def evaluate_l(i, timebreaks_results, len_y):
     result = result + [len_y]
     p, r = precision_recall(bkps, result, 2)
     r_index = randindex(bkps, result)
-    try:
+    if len(result) == 1:
+        hausd = len(y1)
+    else:
         hausd = hausdorff(bkps, result)
-    except:
-        hausd = 0
     return p, r, r_index, hausd
  
 df2 = pd.DataFrame(columns=['precision', 'recall', 'randindex', 'hausdorff'])

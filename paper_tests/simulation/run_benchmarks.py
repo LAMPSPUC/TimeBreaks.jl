@@ -10,7 +10,7 @@ from ruptures.metrics import randindex
 #read csv 
 data = pd.read_csv('paper_tests/simulation/aggregate_series.csv')
 #read json 
-with open('paper_tests/aggregated_break_points.json') as f:
+with open('paper_tests/simulation/aggregated_break_points.json') as f:
     bpoints = json.load(f)
 
 def evaluate_i(i, method):
@@ -48,8 +48,7 @@ df_vec = []
 for method in methods_vec:
     print(method)
     df = pd.DataFrame(columns=['precision', 'recall', 'randindex', 'hausdorff'])
-    for i in range(50):
-        print(i)
+    for i in range(1000):
         y_str = 'y' + str(i + 1)
         y1 = list(data[y_str])
         #remove nan values
@@ -59,7 +58,10 @@ for method in methods_vec:
         result = evaluate_i(i + 1, method)
         p, r = precision_recall(bkps, result, 2)
         r_index = randindex(bkps, result)
-        hausd = hausdorff(bkps, result)
+        if len(result) == 1:
+            hausd = len(y1)
+        else:
+            hausd = hausdorff(bkps, result)
         new_row = pd.DataFrame({'precision': [p], 'recall': [r], 'randindex': [r_index], 'hausdorff': [hausd]})
         df = pd.concat([df, new_row], ignore_index=True)
     df_vec.append(df)
