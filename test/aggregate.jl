@@ -5,8 +5,8 @@
     aggregation_function1 = Dates.month
     aggregation_function2 = Dates.week
 
-    aggregate_y1, center_points1 = Shift.aggregate_data(y, dates, aggregation_function1)
-    aggregate_y2, center_points2 = Shift.aggregate_data(y, dates, aggregation_function2)
+    aggregate_y1, center_points1 = TimeBreaks.aggregate_data(y, dates, aggregation_function1)
+    aggregate_y2, center_points2 = TimeBreaks.aggregate_data(y, dates, aggregation_function2)
 
     @test length(aggregate_y1) == 131
     @test length(aggregate_y2) == 573

@@ -5,3 +5,10 @@ tests.jl
 extras
 
 paper_test_raw/
+plots/
+paper_tests/simulation/results/
+paper_tests/simulation/aggregate_series.csv
+paper_tests/simulation/aggregated_break_points.json
+paper_tests/simulation/breaks_points.json
+paper_tests/simulation/complete_series.csv
+paper_tests/real_data_study/

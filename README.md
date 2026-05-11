@@ -47,3 +47,53 @@ plot(p1, p2, p3, p4, layout = (2, 2), legend = false)
 ```
 
 ![more_examples](docs/assets/more_examples.png)
+
+## Paper Results Reproducibility
+
+This section describes how to reproduce the simulation results reported in the paper in a clean and fully traceable way.
+
+## Simulation Study
+
+### Step 1 — Generate Simulation Data
+
+Run the simulation generator:
+
+```bash
+julia --project=. paper_tests/simulation/simulation_generator.jl
+```
+
+### Step 3 — Run Benchmark Experiments
+
+Execute the TimeBreaks pipeline:
+
+```bash
+python paper_tests/simulation/timebreaks_simulation.py
+```
+
+This script evaluates the TimeBreaks package and stores the generated outputs and metrics.
+
+> This step may take several minutes.
+
+### Step 3 — Run Benchmark Experiments
+
+Execute the benchmark pipeline:
+
+```bash
+python paper_tests/simulation/run_benchmarks.py
+```
+
+This script evaluates all methods included in the paper and stores the generated outputs and metrics.
+
+### Step 3 — Visualize and Validate Results
+
+To inspect the reproduced results, including boxplots and aggregated statistics, use:
+
+```bash
+python paper_tests/simulation/check_results.py
+```
+
+The script generates:
+
+- Boxplots for method comparison
+- Average performance tables
+- Aggregate reproducibility metrics

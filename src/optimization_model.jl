@@ -1,20 +1,20 @@
 """
-    function build_model(aggregate_y::Vector{Fl}, X::Matrix{Tl}, initial_states_indexes::Vector{Int}, innovations_indexes::Vector{Int}, SSL_coefs::Vector{Pl}, K::Int, optimizer::DataType, valid_indexes::Vector{Int}) where {Fl<:AbstractFloat, Tl<:AbstractFloat, Pl<:AbstractFloat}
+    build_model(aggregate_y::Vector{Fl}, X::Matrix{Tl}, exogenous_indexes::Vector{Int}, K::Int, optimizer::DataType, valid_indexes::Vector{Int}, N_innovations::Int)::JuMP.Model where {Fl<:AbstractFloat, Tl<:AbstractFloat}
 
-    This function builds the optimization model to detect `K` changepoints in the input time series `aggregate_y` given the input matrix `X`, the initial states column indexes in the X matrix `initial_states_indexes`, the innovations indexes `innovations_indexes`, the SSL coefficients `SSL_coefs`, the optimizer `optimizer`, and the valid indexes `valid_indexes`.
+Builds a JuMP optimization model to detect K changepoints in aggregate_y using a big-M formulation.
 
-    # Arguments
-    - `aggregate_y::Vector{Fl}`: The input time series.
-    - `X::Matrix{Tl}`: The input matrix.
-    - `initial_states_indexes::Vector{Int}`: The initial states indexes.
-    - `innovations_indexes::Vector{Int}`: The innovations indexes.
-    - `SSL_coefs::Vector{Pl}`: The SSL coefficients.
-    - `K::Int`: The number of changepoints.
-    - `optimizer::DataType`: The optimizer to be used.
-    - `valid_indexes::Vector{Int}`: The valid indexes.
+# Arguments
+- `aggregate_y::Vector{Fl}`: Aggregated time series.
+- `X::Matrix{Tl}`: Design matrix with components and level coefficients.
+- `exogenous_indexes::Vector{Int}`: Column indexes in X for initial states.
+- `K::Int`: Number of changepoints to detect.
+- `optimizer::DataType`: Optimizer class (e.g., HiGHS.Optimizer).
+- `valid_indexes::Vector{Int}`: Indices of valid (non-NaN) observations in aggregate_y.
+- `N_innovations::Int`: Number of innovation terms (usually length(aggregate_y) - 2).
 
-    # Returns
-    - `model::Model`: The optimization model.
+# Returns
+- `model::JuMP.Model`: Optimization model with binary variables I (changepoint indicators),
+  continuous variables innovations_theta, initial_states_theta, and epsilon (residuals).
 """
 function build_model(
     aggregate_y::Vector{Fl},
@@ -36,9 +36,9 @@ function build_model(
     @variables(
         model,
         begin
-            intial_states_θ[1:length(exogenous_indexes)]
-            innovations_θ[1:N_innovations]
-            ε[valid_indexes]
+            initial_states_theta[1:length(exogenous_indexes)]
+            innovations_theta[1:N_innovations]
+            epsilon[valid_indexes]
             I[1:N_innovations], Bin
         end
     )
@@ -48,8 +48,8 @@ function build_model(
     @expression(
         model,
         y_hat[t in valid_indexes],
-        X[t, exogenous_indexes]' * intial_states_θ +
-            X[t, innovations_indexes]' * innovations_θ
+        X[t, exogenous_indexes]' * initial_states_theta +
+            X[t, innovations_indexes]' * innovations_theta
     )
 
     M_up, M_down = get_big_Ms(
@@ -59,33 +59,33 @@ function build_model(
     @constraints(
         model,
         begin
-            aux1[i=1:N_innovations], innovations_θ[i] ≤ I[i] * M_up[i]
-            aux2[i=1:N_innovations], innovations_θ[i] ≥ I[i] * M_down[i]
+            aux1[i=1:N_innovations], innovations_theta[i] ≤ I[i] * M_up[i]
+            aux2[i=1:N_innovations], innovations_theta[i] ≥ I[i] * M_down[i]
             break_constraint, sum(I[i] for i in 1:N_innovations) == K
-            [t in valid_indexes], ε[t] >= (aggregate_y[t] - y_hat[t])
-            [t in valid_indexes], ε[t] >= -(aggregate_y[t] - y_hat[t])
+            [t in valid_indexes], epsilon[t] >= (aggregate_y[t] - y_hat[t])
+            [t in valid_indexes], epsilon[t] >= -(aggregate_y[t] - y_hat[t])
         end
     )
 
-    @objective(model, Min, sum(ε))
+    @objective(model, Min, sum(epsilon))
 
     return model
 end
 
 """
-    function update_model!(model::Model, K::Int, n_ξ::Int, time_limit::Real, invalid_indexes::Vector{Int} = Int[])
+    update_model!(model::Model, K::Int, n_ξ::Int, time_limit::Real, invalid_indexes::Vector{Int}=Int[])::OptimizationResult
 
-    This function updates the optimization model `model` given the number of changepoints `K`, the number of innovations `n_ξ`, the time limit `time_limit`, and the invalid indexes `invalid_indexes`.
+Updates the optimization model's changepoint constraint and solves it.
 
-    # Arguments
-    - `model::Model`: The optimization model.
-    - `K::Int`: The number of changepoints.
-    - `n_ξ::Int`: The number of innovations.
-    - `time_limit::Real`: The time limit.
-    - `invalid_indexes::Vector{Int}`: The invalid indexes.
+# Arguments
+- `model::JuMP.Model`: Existing optimization model from build_model().
+- `K::Int`: New number of changepoints to enforce.
+- `n_ξ::Int`: Number of innovations (matches N_innovations from build_model).
+- `time_limit::Real`: Time limit for solver in seconds (use -1 for no limit).
+- `invalid_indexes::Vector{Int}`: Indices to fix I[i] = 0 (no changepoint at these positions).
 
-    # Returns
-    - `model::Model`: The updated optimization model.
+# Returns
+- `OptimizationResult`: Result from optimize!(model); access solution via model[:variable_name].
 """
 function update_model!(
     model::Model, K::Int, n_ξ::Int, time_limit::Real, invalid_indexes::Vector{Int}=Int[]

@@ -1,6 +1,6 @@
 module TimeBreaks
 
-using Dates, Statistics, HiGHS, JuMP, LinearAlgebra, StateSpaceLearning, DecisionTree
+using Dates, Statistics, HiGHS, JuMP, LinearAlgebra
 
 include("detect_changepoints.jl")
 include("aggregate.jl")

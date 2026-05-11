@@ -1,42 +1,43 @@
 """
-    function aggregate_data(y::Vector{Fl}, dates::Vector{DateTime}, aggregation_function::Function)::Tuple{Vector{Fl}, Vector{Int}} where {Fl}
+    aggregate_data(y::Vector{Fl}, dates::Vector{DateTime}, aggregation_function::Function)::Tuple{Vector{Fl}, Vector{Int}} where {Fl<:AbstractFloat}
 
-    This function aggregates the input time series `y` given the dates `dates` using the `aggregation_function`.
+Aggregates a time series by grouping observations using an aggregation function and computing medians.
 
-    # Arguments
-    - `y::Vector{Fl}`: The input time series.
-    - `dates::Vector{DateTime}`: The dates of the input time series.
-    - `aggregation_function::Function`: The aggregation function to be used.
+# Arguments
+- `y::Vector{Fl}`: Input time series.
+- `dates::Vector{DateTime}`: Dates corresponding to each observation in y.
+- `aggregation_function::Function`: Function mapping each DateTime to a group key (e.g., Year/Month).
 
-    # Returns
-    - `aggregate_y::Vector{Fl}`: The aggregated time series.
+# Returns
+- `aggregate_y::Vector{Fl}`: Aggregated time series (one value per group, computed as median).
+- `center_indices::Vector{Int}`: Indices of center points of each group in the original time series.
 """
 function aggregate_data(
     y::Vector{Fl}, dates::Vector{DateTime}, aggregation_function::Function
 )::Tuple{Vector{Fl},Vector{Int}} where {Fl}
     aggregate_y = Fl[]
 
-    current_ag = nothing
-    current_vec = Fl[]
-    current_ag_idx = Int[]
+    current_group = nothing
+    window_values = Fl[]
+    window_indices = Int[]
 
-    center_points = Int[]
+    center_indices = Int[]
     for t in eachindex(y)
-        next_ag = aggregation_function(dates[t])
+        grp = aggregation_function(dates[t])
 
-        if current_ag != next_ag
-            if !isempty(current_vec)
-                push!(aggregate_y, median(current_vec))
-                push!(center_points, Int(floor(median(current_ag_idx))))
+        if current_group != grp
+            if !isempty(window_values)
+                push!(aggregate_y, median(window_values))
+                push!(center_indices, Int(floor(median(window_indices))))
             end
-            current_vec = [y[t]]
-            current_ag_idx = [t]
-            current_ag = next_ag
+            window_values = [y[t]]
+            window_indices = [t]
+            current_group = grp
         else
-            push!(current_vec, y[t])
-            push!(current_ag_idx, t)
+            push!(window_values, y[t])
+            push!(window_indices, t)
         end
     end
 
-    return aggregate_y, center_points
+    return aggregate_y, center_indices
 end

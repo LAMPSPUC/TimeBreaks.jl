@@ -21,9 +21,9 @@ function detect_changepoints(
     optimizer::DataType=HiGHS.Optimizer,
 ) where {Fl}
 
-    valid_indexes = findall(i -> !isnan(i), aggregate_y)
+    valid_indices = findall(i -> !isnan(i), aggregate_y)
 
-    N_innovations, exogenous_indexes, X_matrix = get_Structural_Model_Utils(aggregate_y, freq_seasonal)
+    n_innovations, exogenous_indexes, X_matrix = get_Structural_Model_Utils(aggregate_y, freq_seasonal)
 
     consecutive_loss = false
     add_new_break = true
@@ -36,30 +36,36 @@ function detect_changepoints(
         exogenous_indexes,
         K,
         optimizer,
-        valid_indexes,
-        N_innovations
+        valid_indices,
+        n_innovations
     )
 
-    ξ_vec = diff(aggregate_y[findall(i -> !isnan(i), aggregate_y)])
-    m_75 = quantile(ξ_vec, 0.75)
-    m_25 = quantile(ξ_vec, 0.25)
-    IQR = m_75 - m_25
+    delta_vec = diff(aggregate_y[findall(i -> !isnan(i), aggregate_y)])
+    q75 = quantile(delta_vec, 0.75)
+    q25 = quantile(delta_vec, 0.25)
+    IQR = q75 - q25
 
     while add_new_break
-        invalid_indexes = Int64[]
-        
-        update_model!(model, K, N_innovations, iteration_time_limit, invalid_indexes)
+        invalid_indices = Int64[]
 
-        innovations_θ = [
-            value(model[:innovations_θ][i]) for
-            i in collect(1:(N_innovations))
-        ]
+        update_model!(model, K, n_innovations, iteration_time_limit, invalid_indices)
 
-        N_relevant_breaks = count(
-            i -> i > m_75 + IQR_param * IQR || i < m_25 - IQR_param * IQR, innovations_θ
-        )
+        innovations_theta = [value(model[:innovations_theta][i]) for i in 1:n_innovations]
 
-        if N_relevant_breaks > length(breaks_points) || K < 2
+        N_relevant_breaks = count(i -> i > q75 + IQR_param * IQR || i < q25 - IQR_param * IQR, innovations_theta)
+
+        if K < 2
+            consecutive_loss = false
+            K += 1
+        end
+            
+        if N_relevant_breaks > length(breaks_points)
+            breaks_points = findall(i -> i == 1.0, Int64.(round.(value.(model[:I])))) .+ 1
+            if K >= 2
+                consecutive_loss = false
+                K += 1
+            end
+        elseif N_relevant_breaks > length(breaks_points) || K < 2
             breaks_points = findall(i -> i == 1.0, Int64.(round.(value.(model[:I])))) .+ 1
             consecutive_loss = false
             K += 1

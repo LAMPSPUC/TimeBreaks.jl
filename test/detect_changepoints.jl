@@ -4,7 +4,7 @@
     aggregate_y[101:200] = aggregate_y[101:200] .+ 10.0
     freq_seasonal = 12
 
-    changepoints = Shift.detect_changepoints(
+    changepoints = TimeBreaks.detect_changepoints(
         aggregate_y,
         freq_seasonal
     )
@@ -25,7 +25,7 @@ end
     center_points = collect(360:720:length(y))
     changepoints  = [101, 200]
 
-    high_frequency_breaks = Shift.get_exact_breaks(y, changepoints, center_points)
+    high_frequency_breaks = TimeBreaks.get_exact_breaks(y, changepoints, center_points)
 
     @test high_frequency_breaks == [72360, 143640]
 end
