@@ -1,0 +1,27 @@
+name = "TimeBreaks"
+uuid = "ce9f5aa0-48f1-45ae-8b73-17bcf3bc4c98"
+authors = ["andreramosfc <andreramosfdc@gmail.com>"]
+version = "0.1.0"
+
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+DecisionTree = "7806a523-6efd-50cb-b5f6-3fa6f1930dbb"
+HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
+JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+StateSpaceLearning = "971c4b7c-2c4e-4bac-8525-e842df3cde7b"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+
+
+[weakdeps]
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+
+[extensions]
+PlotsExt = "Plots"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+
+[targets]
+test = ["Random", "Test"]
